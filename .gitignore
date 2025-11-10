@@ -1,7 +1,13 @@
 venv/
 __pycache__/
 *.pyc
-.env
-*.sqlite3
 *.db
+*.sqlite3
 uploads/
+*.jpg
+*.png
+*.jpeg
+*.mp4
+*.zip
+*.rar
+.env
