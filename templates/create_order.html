@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Order - Restaurant Management</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        .cart-item {
+            background: var(--light);
+            padding: 1rem;
+            border-radius: 6px;
+            margin-bottom: 0.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .cart-summary {
+            background: var(--light);
+            padding: 1.5rem;
+            border-radius: 6px;
+            margin-top: 1rem;
+        }
+
+        .menu-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .menu-card {
+            background: var(--white);
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            padding: 1rem;
+            transition: all 0.3s;
+        }
+
+        .menu-card:hover {
+            border-color: var(--primary-color);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .menu-card.unavailable {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .menu-card h4 {
+            color: var(--text-dark);
+            margin-bottom: 0.5rem;
+        }
+
+        .menu-card .price {
+            color: var(--primary-color);
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin: 0.5rem 0;
+        }
+
+        .quantity-control {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+        }
+
+        .quantity-control button {
+            width: 30px;
+            height: 30px;
+            border: none;
+            background: var(--primary-color);
+            color: white;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+
+        .quantity-control input {
+            width: 50px;
+            text-align: center;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 0.25rem;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="container">
+            <h1>🍽️ Restaurant <span>Manager</span></h1>
+            <ul class="nav-links">
+                <li><a href="/">Home</a></li>
+                <li><a href="/customers-page">Customers</a></li>
+                <li><a href="/menu-page">Menu</a></li>
+                <li><a href="/orders-page">Orders</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container">
+        <!-- Alert Messages -->
+        <div id="alertSuccess" class="alert alert-success"></div>
+        <div id="alertError" class="alert alert-error"></div>
+
+        <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 2rem;">
+            <!-- Left Side: Order Form -->
+            <div>
+                <div class="card">
+                    <div class="card-header">
+                        <h2>➕ Create New Order</h2>
+                    </div>
+
+                    <form id="orderInfoForm">
+                        <div class="form-group">
+                            <label>Customer *</label>
+                            <select class="form-control" id="customerId" required>
+                                <option value="">Select Customer</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Order Type *</label>
+                            <select class="form-control" id="orderType" required onchange="toggleTableField()">
+                                <option value="">Select Type</option>
+                                <option value="Dine-in">Dine-in</option>
+                                <option value="Takeaway">Takeaway</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group" id="tableNoGroup" style="display: none;">
+                            <label>Table Number *</label>
+                            <input type="number" class="form-control" id="tableNo">
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Menu Items -->
+                <div class="card">
+                    <div class="card-header">
+                        <h2>📋 Select Menu Items</h2>
+                    </div>
+                    <div class="menu-grid" id="menuGrid">
+                        <!-- Menu items loaded here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Side: Cart -->
+            <div>
+                <div class="card" style="position: sticky; top: 100px;">
+                    <div class="card-header">
+                        <h2>🛒 Cart</h2>
+                    </div>
+
+                    <div id="cartItems">
+                        <p style="text-align: center; color: var(--text-light);">No items in cart</p>
+                    </div>
+
+                    <div class="cart-summary">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                            <strong>Total Items:</strong>
+                            <span id="totalItems">0</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; font-size: 1.25rem; font-weight: 600; color: var(--primary-color);">
+                            <strong>Total Amount:</strong>
+                            <span id="totalAmount">₹0.00</span>
+                        </div>
+                    </div>
+
+                    <button class="btn btn-success" style="width: 100%; margin-top: 1rem;" onclick="placeOrder()">
+                        Place Order
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:5000';
+        let cart = [];
+        let menuItems = [];
+        let customers = [];
+
+        // Load customers
+        async function loadCustomers() {
+            try {
+                const response = await fetch(`${API_URL}/customer`);
+                customers = await response.json();
+                
+                const select = document.getElementById('customerId');
+                select.innerHTML = '<option value="">Select Customer</option>' +
+                    customers.map(c => `<option value="${c.customer_id}">${c.customer_name} (${c.phone})</option>`).join('');
+            } catch (error) {
+                showError('Failed to load customers');
+            }
+        }
+
+        // Load menu items
+        async function loadMenu() {
+            try {
+                const response = await fetch(`${API_URL}/menu`);
+                menuItems = await response.json();
+                
+                const grid = document.getElementById('menuGrid');
+                grid.innerHTML = menuItems.map(item => `
+                    <div class="menu-card ${!item.is_available ? 'unavailable' : ''}" id="menu-${item.item_id}">
+                        <h4>${item.item_name}</h4>
+                        <p style="color: var(--text-light); font-size: 0.875rem;">${item.item_category || 'Uncategorized'}</p>
+                        <div class="price">₹${parseFloat(item.item_price).toFixed(2)}</div>
+                        ${item.is_available ? `
+                            <div class="quantity-control">
+                                <button type="button" onclick="decreaseQuantity(${item.item_id})">-</button>
+                                <input type="number" id="qty-${item.item_id}" value="0" min="0" readonly>
+                                <button type="button" onclick="increaseQuantity(${item.item_id})">+</button>
+                            </div>
+                        ` : '<span class="badge badge-danger">Unavailable</span>'}
+                    </div>
+                `).join('');
+            } catch (error) {
+                showError('Failed to load menu');
+            }
+        }
+
+        // Toggle table field
+        function toggleTableField() {
+            const orderType = document.getElementById('orderType').value;
+            const tableNoGroup = document.getElementById('tableNoGroup');
+            
+            if (orderType === 'Dine-in') {
+                tableNoGroup.style.display = 'block';
+                document.getElementById('tableNo').required = true;
+            } else {
+                tableNoGroup.style.display = 'none';
+                document.getElementById('tableNo').required = false;
+            }
+        }
+
+        // Increase quantity
+        function increaseQuantity(itemId) {
+            const qtyInput = document.getElementById(`qty-${itemId}`);
+            qtyInput.value = parseInt(qtyInput.value) + 1;
+            updateCart();
+        }
+
+        // Decrease quantity
+        function decreaseQuantity(itemId) {
+            const qtyInput = document.getElementById(`qty-${itemId}`);
+            const currentQty = parseInt(qtyInput.value);
+            if (currentQty > 0) {
+                qtyInput.value = currentQty - 1;
+                updateCart();
+            }
+        }
+
+        // Update cart
+        function updateCart() {
+            cart = [];
+            let totalAmount = 0;
+            let totalItems = 0;
+
+            menuItems.forEach(item => {
+                const qtyInput = document.getElementById(`qty-${item.item_id}`);
+                if (qtyInput) {
+                    const quantity = parseInt(qtyInput.value);
+                    if (quantity > 0) {
+                        const subtotal = quantity * parseFloat(item.item_price);
+                        cart.push({
+                            item_id: item.item_id,
+                            item_name: item.item_name,
+                            quantity: quantity,
+                            price: parseFloat(item.item_price),
+                            subtotal: subtotal
+                        });
+                        totalAmount += subtotal;
+                        totalItems += quantity;
+                    }
+                }
+            });
+
+            displayCart();
+            document.getElementById('totalAmount').textContent = `₹${totalAmount.toFixed(2)}`;
+            document.getElementById('totalItems').textContent = totalItems;
+        }
+
+        // Display cart
+        function displayCart() {
+            const cartDiv = document.getElementById('cartItems');
+            
+            if (cart.length === 0) {
+                cartDiv.innerHTML = '<p style="text-align: center; color: var(--text-light);">No items in cart</p>';
+                return;
+            }
+
+            cartDiv.innerHTML = cart.map(item => `
+                <div class="cart-item">
+                    <div>
+                        <strong>${item.item_name}</strong><br>
+                        <small>₹${item.price.toFixed(2)} × ${item.quantity}</small>
+                    </div>
+                    <div style="font-weight: 600; color: var(--primary-color);">
+                        ₹${item.subtotal.toFixed(2)}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Place order
+        async function placeOrder() {
+            // Validate
+            const customerId = document.getElementById('customerId').value;
+            const orderType = document.getElementById('orderType').value;
+            const tableNo = document.getElementById('tableNo').value;
+
+            if (!customerId) {
+                showError('Please select a customer');
+                return;
+            }
+
+            if (!orderType) {
+                showError('Please select order type');
+                return;
+            }
+
+            if (orderType === 'Dine-in' && !tableNo) {
+                showError('Please enter table number');
+                return;
+            }
+
+            if (cart.length === 0) {
+                showError('Please add items to cart');
+                return;
+            }
+
+            // Prepare order data
+            const orderData = {
+                customer_id: parseInt(customerId),
+                order_type: orderType,
+                items: cart.map(item => ({
+                    item_id: item.item_id,
+                    quantity: item.quantity
+                }))
+            };
+
+            if (orderType === 'Dine-in') {
+                orderData.table_no = parseInt(tableNo);
+            }
+
+            // Submit order
+            try {
+                const response = await fetch(`${API_URL}/orders/add`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(orderData)
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    showSuccess(`Order #${result.order_id} created successfully! Total: ₹${result.total.toFixed(2)}`);
+                    
+                    // Reset form
+                    setTimeout(() => {
+                        window.location.href = '/orders-page';
+                    }, 2000);
+                } else {
+                    showError(result.error || 'Failed to create order');
+                }
+            } catch (error) {
+                showError('Failed to create order');
+                console.error(error);
+            }
+        }
+
+        // Show success message
+        function showSuccess(message) {
+            const alert = document.getElementById('alertSuccess');
+            alert.textContent = message;
+            alert.classList.add('active');
+            setTimeout(() => alert.classList.remove('active'), 5000);
+        }
+
+        // Show error message
+        function showError(message) {
+            const alert = document.getElementById('alertError');
+            alert.textContent = message;
+            alert.classList.add('active');
+            setTimeout(() => alert.classList.remove('active'), 3000);
+        }
+
+        // Load data on page load
+        loadCustomers();
+        loadMenu();
+    </script>
+</body>
+</html>

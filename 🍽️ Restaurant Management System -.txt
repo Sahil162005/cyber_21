@@ -1,0 +1,540 @@
+🍽️ Restaurant Management System - API Documentation
+
+📋 Base URL
+http://127.0.0.1:5000
+
+🔐 Headers
+All requests should include:
+Content-Type: application/json
+
+👥 Customer Endpoints
+1. Create Customer
+POST /customer/add
+Request Body:
+json{
+  "customer_name": "John Doe",
+  "phone": "9876543210"
+}
+Validations:
+
+customer_name - Required
+phone - Required, must be digits only, minimum 10 characters
+Phone must be unique
+
+Success Response (201):
+json{
+  "message": "Customer added successfully"
+}
+Error Responses:
+
+400 - "Name and phone are required"
+400 - "Invalid phone number"
+400 - "Phone number already exists"
+
+
+2. Get All Customers
+GET /customer
+Success Response (200):
+json[
+  {
+    "customer_id": 1,
+    "customer_name": "John Doe",
+    "phone": "9876543210",
+    "created_at": "2024-11-10 10:30:00"
+  }
+]
+
+3. Get Single Customer
+GET /customer/<customer_id>
+Example: GET /customer/1
+Success Response (200):
+json{
+  "customer_id": 1,
+  "customer_name": "John Doe",
+  "phone": "9876543210",
+  "created_at": "2024-11-10 10:30:00"
+}
+Error Response:
+
+404 - "Customer not found"
+
+
+4. Update Customer
+PUT /customer/<customer_id>
+Request Body (all fields optional):
+json{
+  "customer_name": "John Smith",
+  "phone": "9876543211"
+}
+Success Response (200):
+json{
+  "message": "customer updated successfully"
+}
+Error Responses:
+
+404 - "Customer not found"
+400 - "Invalid format of phone number"
+500 - "failed to update customer"
+
+
+5. Delete Customer
+DELETE /customer/<customer_id>
+Example: DELETE /customer/1
+Success Response (200):
+json{
+  "message": "Customer record deleted"
+}
+Error Responses:
+
+404 - "Customer not found"
+500 - "failed to delete customer record"
+
+
+🍕 Menu Endpoints
+1. Create Menu Item
+POST /menu/add
+Request Body:
+json{
+  "item_name": "Margherita Pizza",
+  "item_price": 299,
+  "item_category": "Main Course",
+  "is_available": true,
+  "Info": "Classic Italian pizza with fresh mozzarella"
+}
+Required Fields:
+
+item_name - Required
+item_price - Required, must be positive number
+is_available - Required, boolean
+
+Optional Fields:
+
+item_category - String (e.g., "Appetizer", "Main Course", "Dessert", "Beverage")
+Info - Text description
+
+Success Response (201):
+json{
+  "message": "Item added successfully"
+}
+Error Responses:
+
+400 - "Item_name, price and availability is required"
+400 - "Item price must be positive"
+400 - "Item price must be a valid number"
+500 - "failed to add item"
+
+
+2. Get All Menu Items
+GET /menu
+Success Response (200):
+json[
+  {
+    "item_id": 1,
+    "item_name": "Margherita Pizza",
+    "item_price": 299,
+    "item_category": "Main Course",
+    "is_available": true,
+    "Info": "Classic Italian pizza"
+  }
+]
+
+3. Get Single Menu Item
+GET /menu/<item_id>
+Example: GET /menu/1
+Success Response (200):
+json{
+  "item_id": 1,
+  "item_name": "Margherita Pizza",
+  "item_price": 299,
+  "item_category": "Main Course",
+  "is_available": true,
+  "Info": "Classic Italian pizza"
+}
+Error Response:
+
+404 - "Item not found"
+
+
+4. Update Menu Item
+PUT /menu/<item_id>
+Request Body (all fields optional):
+json{
+  "item_name": "Deluxe Pizza",
+  "item_price": 349,
+  "item_category": "Main Course",
+  "is_available": false,
+  "Info": "Updated description"
+}
+Success Response (200):
+json{
+  "message": "Item updated successfully"
+}
+Error Responses:
+
+404 - "Item not found"
+400 - "Item price must be positive"
+400 - "Item price must be a valid number"
+500 - "failed to update item"
+
+
+5. Delete Menu Item
+DELETE /menu/<item_id>
+Example: DELETE /menu/1
+Success Response (200):
+json{
+  "message": "Item deleted successfully"
+}
+Error Responses:
+
+404 - "Item not found"
+500 - "failed to delete item"
+
+
+🛒 Order Endpoints
+1. Create Order
+POST /orders/add
+Request Body:
+json{
+  "customer_id": 1,
+  "order_type": "Dine-in",
+  "table_no": 5,
+  "items": [
+    {
+      "item_id": 1,
+      "quantity": 2
+    },
+    {
+      "item_id": 3,
+      "quantity": 1
+    }
+  ]
+}
+Required Fields:
+
+customer_id - Integer, must exist in database
+order_type - Must be either "Dine-in" or "Takeaway"
+table_no - Required only if order_type is "Dine-in"
+items - Array of objects, cannot be empty
+
+Item Object Structure:
+
+item_id - Required, must exist in menu
+quantity - Required, must be positive integer
+
+Validations:
+
+Customer must exist
+All menu items must exist and be available
+Quantities must be positive
+Table number required for dine-in
+
+Success Response (201):
+json{
+  "message": "Order created successfully",
+  "order_id": 1,
+  "total": 747.0,
+  "status": "Pending"
+}
+Error Responses:
+
+400 - "no data provided"
+400 - "<field> is required"
+400 - "Invalid Order Type"
+400 - "table_no required for Dine-in"
+400 - "items must be a list"
+400 - "items list cannot be empty"
+400 - "item_id missing at index <idx>"
+400 - "quantity missing at index <idx>"
+400 - "quantity must be positive at index <idx>"
+400 - "Invalid quantity at index <idx>"
+404 - "Customer not found"
+404 - "Menu item with id <item_id> not found"
+400 - "<item_name> is currently unavailable"
+500 - "Failed to create order"
+
+
+2. Get All Orders
+GET /orders
+Success Response (200):
+json[
+  {
+    "order_id": 1,
+    "customer_name": "John Doe",
+    "customer_phone": "9876543210",
+    "order_type": "Dine-in",
+    "table_no": 5,
+    "total": 747.0,
+    "status": "Pending",
+    "created_at": "2024-11-10 11:00:00"
+  }
+]
+
+3. Get Single Order with Items
+GET /orders/<order_id>
+Example: GET /orders/1
+Success Response (200):
+json{
+  "order_id": 1,
+  "customer_name": "John Doe",
+  "customer_phone": "9876543210",
+  "order_type": "Dine-in",
+  "table_no": 5,
+  "status": "Pending",
+  "total": 747.0,
+  "created_at": "2024-11-10 11:00:00",
+  "items": [
+    {
+      "item_name": "Margherita Pizza",
+      "quantity": 2,
+      "price": 299.0,
+      "subtotal": 598.0
+    },
+    {
+      "item_name": "Caesar Salad",
+      "quantity": 1,
+      "price": 149.0,
+      "subtotal": 149.0
+    }
+  ]
+}
+Error Response:
+
+404 - "Order not found"
+
+
+4. Update Order Status
+PUT /orders/<order_id>/status
+Request Body:
+json{
+  "status": "Completed"
+}
+Valid Status Values:
+
+"Pending"
+"Completed"
+"Cancelled"
+
+Success Response (200):
+json{
+  "message": "Order status updated successfully"
+}
+Error Responses:
+
+404 - "Order not found"
+400 - "status is required"
+400 - "Invalid order status"
+500 - "Failed to update order status"
+
+
+5. Delete Order
+DELETE /orders/<order_id>
+Example: DELETE /orders/1
+Note: Deleting an order also deletes all associated order items.
+Success Response (200):
+json{
+  "message": "Order deleted successfully"
+}
+Error Responses:
+
+404 - "Order not found"
+500 - "Failed to delete order"
+
+
+💳 Payment Endpoints
+1. Create Payment
+POST /payment/add
+Request Body:
+json{
+  "order_id": 1,
+  "payment_method": "Cash",
+  "amount": 747
+}
+Required Fields:
+
+order_id - Integer, must exist in database
+payment_method - Must be "Cash", "Card", or "UPI"
+amount - Number, must match order total exactly
+
+Optional Fields:
+
+payment_status - Default is "Completed"
+
+Validations:
+
+Order must exist
+Payment cannot already exist for this order (one payment per order)
+Payment method must be valid
+Amount must match order total
+Amount must be positive
+
+Auto Actions:
+
+Order status is automatically updated to "Completed"
+
+Success Response (201):
+json{
+  "message": "Payment recorded successfully",
+  "payment_id": 1,
+  "order_id": 1,
+  "amount": 747.0,
+  "payment_method": "Cash"
+}
+Error Responses:
+
+400 - "No data provided"
+400 - "<field> is required"
+404 - "Order not found"
+400 - "Payment already exists for this order"
+400 - "Invalid payment method. Must be Cash, Card, or UPI"
+400 - "Amount must be positive"
+400 - "Invalid amount"
+400 - "Payment amount must match order total of ₹<total>"
+500 - "Failed to record payment"
+
+
+2. Get All Payments
+GET /payments
+Success Response (200):
+json[
+  {
+    "payment_id": 1,
+    "order_id": 1,
+    "customer_name": "John Doe",
+    "customer_phone": "9876543210",
+    "amount": 747.0,
+    "payment_method": "Cash",
+    "payment_status": "Completed",
+    "payment_date": "2024-11-10 11:30:00"
+  }
+]
+
+3. Get Payment by Order ID
+GET /payment/order/<order_id>
+Example: GET /payment/order/1
+Success Response (200):
+json{
+  "payment_id": 1,
+  "order_id": 1,
+  "customer_name": "John Doe",
+  "order_total": 747.0,
+  "amount": 747.0,
+  "payment_method": "Cash",
+  "payment_status": "Completed",
+  "payment_date": "2024-11-10 11:30:00"
+}
+Error Response:
+
+404 - "Payment not found for this order"
+
+
+4. Get Single Payment
+GET /payment/<payment_id>
+Example: GET /payment/1
+Success Response (200):
+json{
+  "payment_id": 1,
+  "order_id": 1,
+  "customer_name": "John Doe",
+  "order_total": 747.0,
+  "amount": 747.0,
+  "payment_method": "Cash",
+  "payment_status": "Completed",
+  "payment_date": "2024-11-10 11:30:00"
+}
+```
+
+**Error Response:**
+- `404` - "Payment not found"
+
+---
+
+# 📊 Complete Endpoint Summary
+
+## Customer (5 endpoints)
+- POST `/customer/add` - Create
+- GET `/customer` - List all
+- GET `/customer/<id>` - Get single
+- PUT `/customer/<id>` - Update
+- DELETE `/customer/<id>` - Delete
+
+## Menu (5 endpoints)
+- POST `/menu/add` - Create
+- GET `/menu` - List all
+- GET `/menu/<id>` - Get single
+- PUT `/menu/<id>` - Update
+- DELETE `/menu/<id>` - Delete
+
+## Orders (5 endpoints)
+- POST `/orders/add` - Create with items
+- GET `/orders` - List all
+- GET `/orders/<id>` - Get single with items
+- PUT `/orders/<id>/status` - Update status
+- DELETE `/orders/<id>` - Delete
+
+## Payments (4 endpoints)
+- POST `/payment/add` - Create payment
+- GET `/payments` - List all
+- GET `/payment/order/<order_id>` - Get by order
+- GET `/payment/<id>` - Get single
+
+**Total: 19 API Endpoints**
+
+---
+
+# 🧪 Testing Flow Example
+```
+1. Create Customer
+   POST /customer/add
+   → Get customer_id
+
+2. Create Menu Items
+   POST /menu/add (multiple times)
+   → Get item_ids
+
+3. Create Order
+   POST /orders/add
+   → Get order_id
+
+4. Get Order Details
+   GET /orders/<order_id>
+   → View items and total
+
+5. Create Payment
+   POST /payment/add
+   → Order status becomes "Completed"
+
+6. View All Orders
+   GET /orders
+
+7. View All Payments
+   GET /payments
+```
+
+---
+
+# 🎨 Sample Postman Collection Structure
+```
+Restaurant API/
+├── Customer/
+│   ├── Create Customer
+│   ├── Get All Customers
+│   ├── Get Customer by ID
+│   ├── Update Customer
+│   └── Delete Customer
+├── Menu/
+│   ├── Create Menu Item
+│   ├── Get All Menu Items
+│   ├── Get Menu Item by ID
+│   ├── Update Menu Item
+│   └── Delete Menu Item
+├── Orders/
+│   ├── Create Order
+│   ├── Get All Orders
+│   ├── Get Order by ID
+│   ├── Update Order Status
+│   └── Delete Order
+└── Payments/
+    ├── Create Payment
+    ├── Get All Payments
+    ├── Get Payment by Order ID
+    └── Get Payment by ID

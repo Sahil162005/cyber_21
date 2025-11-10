@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Menu - Restaurant Management</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="container">
+            <h1>🍽️ Restaurant <span>Manager</span></h1>
+            <ul class="nav-links">
+                <li><a href="/">Home</a></li>
+                <li><a href="/customers-page">Customers</a></li>
+                <li><a href="/menu-page">Menu</a></li>
+                <li><a href="/orders-page">Orders</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container">
+        <!-- Alert Messages -->
+        <div id="alertSuccess" class="alert alert-success"></div>
+        <div id="alertError" class="alert alert-error"></div>
+
+        <!-- Menu Card -->
+        <div class="card">
+            <div class="card-header">
+                <h2>📋 Menu Items</h2>
+                <button class="btn btn-primary" onclick="openAddMenuModal()">+ Add Menu Item</button>
+            </div>
+
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Item Name</th>
+                            <th>Category</th>
+                            <th>Price</th>
+                            <th>Availability</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="menuTableBody">
+                        <tr>
+                            <td colspan="6" style="text-align: center;">Loading menu items...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Menu Item Modal -->
+    <div id="addMenuModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Add Menu Item</h2>
+                <button class="modal-close" onclick="closeAddMenuModal()">&times;</button>
+            </div>
+            <form id="addMenuForm">
+                <div class="form-group">
+                    <label>Item Name *</label>
+                    <input type="text" class="form-control" id="itemName" required>
+                </div>
+                <div class="form-group">
+                    <label>Price *</label>
+                    <input type="number" step="0.01" class="form-control" id="itemPrice" required>
+                </div>
+                <div class="form-group">
+                    <label>Category</label>
+                    <input type="text" class="form-control" id="itemCategory" placeholder="e.g., Main Course, Dessert">
+                </div>
+                <div class="form-group">
+                    <label>Description</label>
+                    <textarea class="form-control" id="itemInfo" rows="3"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" id="itemAvailable" checked> Available
+                    </label>
+                </div>
+                <button type="submit" class="btn btn-primary">Add Item</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:5000';
+
+        // Load menu items
+        async function loadMenu() {
+            try {
+                const response = await fetch(`${API_URL}/menu`);
+                const items = await response.json();
+                
+                const tbody = document.getElementById('menuTableBody');
+                
+                if (items.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6" style="text-align: center;">No menu items found</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = items.map(item => `
+                    <tr>
+                        <td>${item.item_id}</td>
+                        <td>${item.item_name}</td>
+                        <td>${item.item_category || 'N/A'}</td>
+                        <td>₹${parseFloat(item.item_price).toFixed(2)}</td>
+                        <td>
+                            <span class="badge ${item.is_available ? 'badge-success' : 'badge-danger'}">
+                                ${item.is_available ? 'Available' : 'Unavailable'}
+                            </span>
+                        </td>
+                        <td>
+                            <button class="btn btn-warning btn-sm" onclick="toggleAvailability(${item.item_id}, ${!item.is_available})">
+                                ${item.is_available ? 'Mark Unavailable' : 'Mark Available'}
+                            </button>
+                            <button class="btn btn-danger btn-sm" onclick="deleteMenuItem(${item.item_id})">Delete</button>
+                        </td>
+                    </tr>
+                `).join('');
+            } catch (error) {
+                showError('Failed to load menu items');
+                console.error(error);
+            }
+        }
+
+        // Open modal
+        function openAddMenuModal() {
+            document.getElementById('addMenuModal').classList.add('active');
+        }
+
+        // Close modal
+        function closeAddMenuModal() {
+            document.getElementById('addMenuModal').classList.remove('active');
+            document.getElementById('addMenuForm').reset();
+        }
+
+        // Add menu item
+        document.getElementById('addMenuForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const data = {
+                item_name: document.getElementById('itemName').value,
+                item_price: parseFloat(document.getElementById('itemPrice').value),
+                item_category: document.getElementById('itemCategory').value,
+                Info: document.getElementById('itemInfo').value,
+                is_available: document.getElementById('itemAvailable').checked
+            };
+
+            try {
+                const response = await fetch(`${API_URL}/menu/add`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    showSuccess('Menu item added successfully!');
+                    closeAddMenuModal();
+                    loadMenu();
+                } else {
+                    showError(result.error || 'Failed to add menu item');
+                }
+            } catch (error) {
+                showError('Failed to add menu item');
+                console.error(error);
+            }
+        });
+
+        // Toggle availability
+        async function toggleAvailability(id, newStatus) {
+            try {
+                const response = await fetch(`${API_URL}/menu/${id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ is_available: newStatus })
+                });
+
+                if (response.ok) {
+                    showSuccess('Item availability updated!');
+                    loadMenu();
+                } else {
+                    showError('Failed to update availability');
+                }
+            } catch (error) {
+                showError('Failed to update availability');
+                console.error(error);
+            }
+        }
+
+        // Delete menu item
+        async function deleteMenuItem(id) {
+            if (!confirm('Are you sure you want to delete this menu item?')) return;
+
+            try {
+                const response = await fetch(`${API_URL}/menu/${id}`, {
+                    method: 'DELETE'
+                });
+
+                if (response.ok) {
+                    showSuccess('Menu item deleted successfully!');
+                    loadMenu();
+                } else {
+                    showError('Failed to delete menu item');
+                }
+            } catch (error) {
+                showError('Failed to delete menu item');
+                console.error(error);
+            }
+        }
+
+        // Show success message
+        function showSuccess(message) {
+            const alert = document.getElementById('alertSuccess');
+            alert.textContent = message;
+            alert.classList.add('active');
+            setTimeout(() => alert.classList.remove('active'), 3000);
+        }
+
+        // Show error message
+        function showError(message) {
+            const alert = document.getElementById('alertError');
+            alert.textContent = message;
+            alert.classList.add('active');
+            setTimeout(() => alert.classList.remove('active'), 3000);
+        }
+
+        // Load menu on page load
+        loadMenu();
+    </script>
+</body>
+</html>

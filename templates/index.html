@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Restaurant Management System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="container">
+            <h1>🍽️ Restaurant <span>Manager</span></h1>
+            <ul class="nav-links">
+                <li><a href="/">Home</a></li>
+                <li><a href="/customers-page">Customers</a></li>
+                <li><a href="/menu-page">Menu</a></li>
+                <li><a href="/orders-page">Orders</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <div class="container">
+        <div class="hero">
+            <h1>Welcome to Restaurant Management System</h1>
+            <p>Manage your restaurant operations efficiently</p>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="quick-actions">
+            <a href="/customers-page" class="action-card">
+                <div style="font-size: 3rem;">👥</div>
+                <h3>Customers</h3>
+                <p>Manage customer records</p>
+            </a>
+            <a href="/menu-page" class="action-card">
+                <div style="font-size: 3rem;">📋</div>
+                <h3>Menu</h3>
+                <p>Update menu items</p>
+            </a>
+            <a href="/orders-page" class="action-card">
+                <div style="font-size: 3rem;">🛒</div>
+                <h3>Orders</h3>
+                <p>View all orders</p>
+            </a>
+            <a href="/create-order-page" class="action-card">
+                <div style="font-size: 3rem;">➕</div>
+                <h3>New Order</h3>
+                <p>Create new order</p>
+            </a>
+        </div>
+
+        <!-- Stats Section -->
+        <div class="stats-grid" id="statsGrid">
+            <div class="stat-card">
+                <h3 id="totalOrders">0</h3>
+                <p>Total Orders</p>
+            </div>
+            <div class="stat-card" style="background: linear-gradient(135deg, #10b981, #059669);">
+                <h3 id="totalRevenue">₹0</h3>
+                <p>Total Revenue</p>
+            </div>
+            <div class="stat-card" style="background: linear-gradient(135deg, #f59e0b, #d97706);">
+                <h3 id="totalCustomers">0</h3>
+                <p>Total Customers</p>
+            </div>
+            <div class="stat-card" style="background: linear-gradient(135deg, #8b5cf6, #7c3aed);">
+                <h3 id="menuItems">0</h3>
+                <p>Menu Items</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Fetch dashboard stats
+        async function loadDashboardStats() {
+            try {
+                // Fetch orders
+                const ordersRes = await fetch('http://localhost:5000/orders');
+                const orders = await ordersRes.json();
+                document.getElementById('totalOrders').textContent = orders.length;
+                
+                // Calculate revenue
+                const revenue = orders.reduce((sum, order) => sum + order.total, 0);
+                document.getElementById('totalRevenue').textContent = '₹' + revenue.toFixed(2);
+
+                // Fetch customers
+                const customersRes = await fetch('http://localhost:5000/customer');
+                const customers = await customersRes.json();
+                document.getElementById('totalCustomers').textContent = customers.length;
+
+                // Fetch menu
+                const menuRes = await fetch('http://localhost:5000/menu');
+                const menu = await menuRes.json();
+                document.getElementById('menuItems').textContent = menu.length;
+            } catch (error) {
+                console.error('Error loading stats:', error);
+            }
+        }
+
+        loadDashboardStats();
+    </script>
+</body>
+</html>
